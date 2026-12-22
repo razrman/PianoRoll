@@ -1,0 +1,95 @@
+:root { color-scheme: dark; --bg:#15171c; --panel:#1d2027; --line:#2c313b; --text:#e6e8ec; --muted:#9aa2b1; --accent:#59b03c; }
+* { box-sizing: border-box; }
+html, body { margin:0; height:100%; background:var(--bg); color:var(--text); font:13px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; user-select:none; }
+.top { display:flex; align-items:center; gap:18px; padding:10px 16px; border-bottom:1px solid var(--line); background:#191b21; -webkit-app-region: drag; }
+.top button, .top select { -webkit-app-region: no-drag; }
+.brand { font-weight:700; font-size:16px; letter-spacing:.3px; padding-left:64px; }
+.logo { color:var(--accent); }
+.transport { display:flex; gap:8px; }
+.btn { background:#2a2f39; color:var(--text); border:1px solid #3a404c; border-radius:7px; padding:6px 14px; font-size:13px; cursor:pointer; }
+.btn:hover { background:#333946; }
+.btn.primary { background:#2f6f22; border-color:#3f8a2f; min-width:96px; }
+.btn.primary.on { background:#8a5a12; border-color:#a86f1a; }
+.songname { color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1; text-align:right; }
+.layout { display:grid; grid-template-columns: 330px 1fr; height: calc(100% - 53px); }
+.panel { padding:12px 14px; border-right:1px solid var(--line); background:var(--panel); overflow-y:auto; display:flex; flex-direction:column; gap:9px; }
+.field { display:flex; flex-direction:column; gap:4px; color:var(--muted); font-size:12px; }
+.field select { background:#262a33; color:var(--text); border:1px solid #3a404c; border-radius:6px; padding:5px 6px; font-size:13px; }
+.field.slider { display:block; }
+.field.slider output { float:right; color:var(--text); font-variant-numeric: tabular-nums; }
+.field.slider input { width:100%; margin-top:4px; accent-color: var(--accent); }
+.row { display:flex; gap:22px; padding:2px 0; }
+.switch { display:flex; align-items:center; gap:8px; cursor:pointer; color:var(--text); }
+.switch input { display:none; }
+.switch .knob { width:34px; height:19px; border-radius:10px; background:#444b58; position:relative; transition:background .15s; }
+.switch .knob::after { content:""; position:absolute; top:2px; left:2px; width:15px; height:15px; border-radius:50%; background:#fff; transition:left .15s; }
+.switch input:checked + .knob { background:var(--accent); }
+.switch input:checked + .knob::after { left:17px; }
+.monitors { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px; }
+.monitor { background:#262a33; border:1px solid #333a45; border-radius:6px; padding:5px 8px; display:flex; flex-direction:column; gap:2px; }
+.monitor span { color:var(--muted); font-size:11px; }
+.monitor b { font-size:15px; font-variant-numeric: tabular-nums; font-weight:600; }
+.stage { display:flex; flex-direction:column; min-width:0; padding:12px 14px; gap:10px; }
+.viewwrap { position:relative; flex:1; min-height:200px; display:flex; align-items:center; justify-content:center; background:#000; border-radius:6px; overflow:hidden; }
+canvas { display:block; }
+.drop { position:absolute; inset:0; display:none; align-items:center; justify-content:center; font-size:20px; background:rgba(20,60,20,.7); border:2px dashed var(--accent); }
+.viewwrap.dragging .drop { display:flex; }
+.seekrow { display:flex; align-items:center; gap:10px; }
+.seekrow input { flex:1; accent-color: var(--accent); }
+.time { font-variant-numeric: tabular-nums; color:var(--muted); min-width:44px; text-align:center; }
+.lower { display:grid; grid-template-columns: 1fr 300px; gap:10px; height:150px; }
+.tracks { overflow:hidden; }
+.tracklist { overflow-y:auto; font:12px ui-monospace, Menlo, monospace; white-space:pre; line-height:1.5; }
+.note { color:var(--muted); font-size:12px; white-space:pre-line; line-height:1.45; background:#1b1e24; border:1px solid #2c313b; border-radius:6px; padding:8px 10px; overflow:auto; }
+.status { position:fixed; bottom:12px; left:50%; transform:translateX(-50%); background:#3a1e1e; color:#ffd8d8; padding:7px 14px; border-radius:7px; display:none; max-width:70%; }
+.status.show { display:block; }
+.status.info { background:#1f3324; color:#d8ffd8; }
+
+/* The roll + 88-key keyboard, with the pedal bar directly underneath. */
+.pianostack { display:flex; flex-direction:column; align-items:center; width:100%; }
+.pedalbar { --bh: 60px; position:relative; display:flex; align-items:flex-start; justify-content:center; gap:calc(var(--bh) * 0.7);
+  background: linear-gradient(#2a1d12 0%, #1a110a 45%, #0d0906 100%); border-top:2px solid #4a3520;
+  box-shadow: inset 0 6px 14px rgba(0,0,0,.65); overflow:hidden; }
+/* the lyre rail the pedal rods come out of */
+.pedalbar::before { content:""; position:absolute; left:0; right:0; top:0; height:calc(var(--bh) * 0.2);
+  background: linear-gradient(#3b2a1a, #221609); border-bottom:1px solid #0a0604; box-shadow: 0 2px 4px rgba(0,0,0,.6); }
+.pedal { position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; height:100%; padding-top:calc(var(--bh) * 0.2); }
+.pedal .rod { display:block; width:max(3px, calc(var(--bh) * 0.06)); height:calc(var(--bh) * 0.2);
+  background: linear-gradient(90deg, #6e5320, #e8cf86 45%, #9a7730); transition: height 80ms ease-out; }
+/* a brass pedal seen from the front: narrow neck widening into a rounded toe */
+.pedal .foot { display:block; position:relative; width:calc(var(--bh) * 0.36); height:calc(var(--bh) * 0.4);
+  clip-path: polygon(36% 0, 64% 0, 68% 38%, 100% 70%, 92% 100%, 8% 100%, 0 70%, 32% 38%);
+  background: linear-gradient(90deg, #7a5a1c 0%, #f3dc92 35%, #d9b256 55%, #8f6b22 100%);
+  filter: drop-shadow(0 calc(var(--bh) * 0.05) calc(var(--bh) * 0.04) rgba(0,0,0,.75));
+  transform-origin: 50% 0%;
+  transition: transform 80ms ease-out, filter 80ms ease-out; }
+.pedal .label { margin-top:calc(var(--bh) * 0.06); font-size:max(9px, calc(var(--bh) * 0.17)); line-height:1; letter-spacing:.4px;
+  color:#8f8166; transition: color 80ms ease-out, text-shadow 80ms ease-out; }
+.pedal.down .rod { height:calc(var(--bh) * 0.27); }
+.pedal.down .foot { transform: translateY(calc(var(--bh) * 0.07)) scaleY(0.8);
+  filter: brightness(1.25) saturate(1.15) drop-shadow(0 0 calc(var(--bh) * 0.14) rgba(255, 208, 96, .95)); }
+.pedal.down .label { color:#ffe7a3; text-shadow: 0 0 6px rgba(255, 210, 90, .95); }
+
+/* recording controls: format switch, red-square Record button, status, Download */
+.recorder { display:flex; align-items:center; gap:8px; -webkit-app-region: no-drag; }
+.modeswitch { display:flex; border:1px solid #3a404c; border-radius:7px; overflow:hidden; background:#22262e; }
+.modeswitch .mode { background:transparent; color:var(--muted); border:0; padding:6px 10px; font-size:12px; cursor:pointer; }
+.modeswitch .mode small { font-size:10px; opacity:.8; margin-left:2px; }
+.modeswitch .mode.on { background:#3b4352; color:#fff; }
+.modeswitch .mode:disabled { cursor:default; opacity:.55; }
+.recbtn { display:flex; align-items:center; gap:7px; }
+.recbtn .recsquare { display:inline-block; width:12px; height:12px; border-radius:2px; background:#e0262c; box-shadow:0 0 0 1px rgba(0,0,0,.4); }
+.recbtn.armed { border-color:#c8323a; background:#3a2226; color:#ffd9db; }
+.recbtn.armed .recsquare { box-shadow:0 0 0 2px rgba(224,38,44,.45); }
+.recbtn.recording { border-color:#e0262c; background:#5a1a1e; color:#fff; }
+.recbtn.recording .recsquare { animation: recpulse 1s ease-in-out infinite; }
+.recbtn:disabled { cursor:default; }
+@keyframes recpulse { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:.35; transform:scale(.8); } }
+.recstatus { display:flex; align-items:center; gap:6px; font-variant-numeric: tabular-nums; color:#ff6b70; font-weight:600; font-size:12px; white-space:nowrap; }
+.recstatus[hidden] { display:none; }
+.recstatus .recdot { width:9px; height:9px; border-radius:50%; background:#e0262c; animation: recpulse 1s ease-in-out infinite; }
+.recstatus.paused, .recstatus.finalizing { color:var(--muted); }
+.recstatus.paused .recdot, .recstatus.finalizing .recdot { animation:none; background:#8a8f99; }
+.btn.download { background:#1f5f8b; border-color:#2d7db3; color:#fff; font-weight:600; box-shadow:0 0 0 2px rgba(70,160,220,.35); }
+.btn.download:hover { background:#2772a6; }
+.btn.download[hidden] { display:none; }
