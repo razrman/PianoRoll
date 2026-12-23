@@ -1,0 +1,7 @@
+node_modules/
+dist-web/
+src-tauri/target/
+src-tauri/resources/GeneralUser-GS.sf2
+src-tauri/binaries/
+*.log
+.DS_Store

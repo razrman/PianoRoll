@@ -1,0 +1,28 @@
+{
+  "name": "pianoroll",
+  "version": "0.1.0",
+  "description": "Standalone falling-note MIDI player powered by Tauri v2 and native Rust SoundFont2 audio",
+  "license": "GPL-2.0-only",
+  "author": "John Phelps",
+  "private": true,
+  "scripts": {
+    "build:web": "node scripts/build-renderer.js",
+    "fetch-soundfont": "node scripts/fetch-soundfont.js && node scripts/treat-soundfont.js",
+    "prepare-ffmpeg": "node scripts/prepare-ffmpeg.js",
+    "test": "node --test test/*.test.js",
+    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
+    "test:all": "npm test && npm run test:rust",
+    "tauri": "tauri",
+    "dev": "npm run fetch-soundfont && npm run prepare-ffmpeg && npm run build:web && tauri dev",
+    "build": "npm run fetch-soundfont && npm run prepare-ffmpeg && npm run build:web && tauri build"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.2.0",
+    "@tauri-apps/plugin-dialog": "^2.2.0",
+    "ffmpeg-static": "^5.3.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.2.0",
+    "esbuild": "^0.25.0"
+  }
+}
