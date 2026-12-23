@@ -1,0 +1,58 @@
+{
+ "Violin-A3": {
+  "mode": "keeploop",
+  "tune": 56,
+  "blend0": 0.15
+ },
+ "Violin-B3": {
+  "mode": "keeploop",
+  "tune": 63,
+  "blend0": 0.15
+ },
+ "Violin-D#4": {
+  "mode": "keeploop",
+  "tune": 43,
+  "blend0": 0.15
+ },
+ "Violin-F#4": {
+  "mode": "keeploop",
+  "tune": 27,
+  "blend0": 0.15
+ },
+ "Violin-A#4": {
+  "mode": "keeploop",
+  "tune": 38,
+  "blend0": 0.15
+ },
+ "Violin-C#5": {
+  "mode": "keeploop",
+  "tune": 41,
+  "blend0": 0.15
+ },
+ "Violin-F5": {
+  "mode": "keeploop",
+  "tune": 56,
+  "blend0": 0.15
+ },
+ "Violin-F#5": {
+  "mode": "keeploop",
+  "tune": -37,
+  "blend0": 0.15
+ },
+ "Violin-B5": {
+  "mode": "keeploop",
+  "tune": 51,
+  "blend0": 0.15
+ },
+ "Violin-D#6": {
+  "mode": "keeploop",
+  "tune": 65,
+  "blend0": 0.15,
+  "shift": -17.3
+ },
+ "Violin-F#6": {
+  "mode": "keeploop",
+  "tune": -40,
+  "blend0": 0.15
+ }
+}

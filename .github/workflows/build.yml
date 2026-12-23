@@ -6,9 +6,10 @@ on:
     branches: [main]
   push:
     branches: [main]
+    tags: ['v*']
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: build-pianoroll-${{ github.ref }}
@@ -38,6 +39,13 @@ jobs:
           node-version: '22'
           cache: npm
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install numpy for SoundFont treatment
+        run: python -m pip install --upgrade numpy
+
       - uses: dtolnay/rust-toolchain@stable
 
       - uses: swatinem/rust-cache@v2
@@ -47,7 +55,7 @@ jobs:
       - name: Install JS dependencies
         run: npm ci
 
-      - name: Download SoundFont2 & prepare FFmpeg sidecar
+      - name: Download & treat SoundFont2 and prepare FFmpeg sidecar
         run: |
           npm run fetch-soundfont
           npm run prepare-ffmpeg
@@ -73,3 +81,32 @@ jobs:
           path: ${{ matrix.bundle_glob }}
           if-no-files-found: error
           retention-days: 30
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download built installers
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: List release assets
+        run: ls -lh release-assets
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber
+          else
+            gh release create "$TAG" release-assets/*               --title "Pianoroll $TAG"               --generate-notes
+          fi
+

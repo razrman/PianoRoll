@@ -8,9 +8,18 @@ and the standalone Electron Pianoroll app. GoNetLogo is licensed under the GNU G
 
 ## GeneralUser GS SoundFont2
 
-`scripts/fetch-soundfont.js` downloads **GeneralUser GS v2.0.3** (`GeneralUser-GS.sf2`, ~31 MB) by
+`scripts/fetch-soundfont.js` downloads **GeneralUser GS v2.0.3** (`GeneralUser-GS.sf2`, ~32 MB) by
 S. Christian Collins at build time so the built desktop installer works completely offline. The SoundFont file
 is not committed to this repository.
+
+At build time, `scripts/treat-soundfont.js` (invoking `tools/soundfont/build_treated_soundfont.py`) applies
+deterministic sample-loop and vibrato-smoothing treatments to GeneralUser GS v2.0.3 for smoother held notes in
+Pianoroll:
+- **Cello**: 3-vibrato (or 2-vibrato where smoother) seamless loops with softened loop volume swing, pitch-shifted
+  high-cello zones (keys 76–99) with gentle level attenuation, and original Cello-F#2 preserved.
+- **Violin, viola, oboe E4 (also used by bassoon), piccolo, double bass, and flute**: deterministic loop smoothing
+  and flute reverb-dip mitigation.
+- **Soprano and tenor sax** and all other instruments remain identical to the upstream GeneralUser GS v2.0.3 bank.
 
 - Author: S. Christian Collins
 - Homepage: https://schristiancollins.com/generaluser.php
@@ -42,3 +51,4 @@ and MP3 recordings. The binary is not committed to this repository.
 - `midly` (MIT)
 - `crossbeam-channel` (MIT / Apache-2.0)
 - `hound` (Apache-2.0)
+

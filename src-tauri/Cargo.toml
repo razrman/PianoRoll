@@ -1,6 +1,6 @@
 [package]
 name = "pianoroll"
-version = "2.0.0"
+version = "0.1.0"
 description = "Standalone falling-note MIDI player powered by Tauri v2 and native Rust SoundFont2 audio"
 authors = ["John Phelps"]
 license = "GPL-2.0-only"

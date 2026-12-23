@@ -463,7 +463,7 @@ impl AudioKernel {
         // 3. Fire due NoteOns.
         let notes_len = self.song.as_ref().map(|s| s.notes.len()).unwrap_or(0);
         while self.next_note < notes_len {
-            let (start, duration, pitch, velocity, track, midi_ch, program, soft, level, modulation) = {
+            let (start, duration, pitch, velocity, track, midi_ch, program, soft, _level, modulation) = {
                 let n = &self.song.as_ref().unwrap().notes[self.next_note];
                 if n.start > now {
                     break;
@@ -530,7 +530,12 @@ impl AudioKernel {
                 }
             }
 
-            let eff_vel = ((velocity as f32) * soft * level.clamp(0.0, 1.5))
+            // Channel volume (CC 7) and expression (CC 11) reach the synth as CC 7
+            // (ControlKind::Level), exactly as in 1.2.1 where `level` is a gain.
+            // Multiplying them into the velocity as well attenuated twice and, for
+            // quiet passages, pushed the velocity so low that rustysynth discarded
+            // the voice as inaudible (note_gain < 1e-3), silencing whole notes.
+            let eff_vel = ((velocity as f32) * soft)
                 .round()
                 .clamp(1.0, 127.0) as i32;
             self.synth.note_on(synth_ch, pitch_i, eff_vel);
@@ -982,5 +987,105 @@ mod tests {
         }
         let dip = steady - min_b;
         assert!(dip < 2.5, "Connected cello boundary dip should be < 2.5 dB, got {dip:.2} dB");
+    }
+
+    fn render_song(smf: &[u8], secs: f64) -> (Vec<f32>, u32) {
+        let song = parse_midi(smf, "t.mid").unwrap();
+        let sr = 48_000u32;
+        let (mut kernel, cmd_tx, _tel) = make_test_kernel(sr);
+        cmd_tx.send(AudioCommand::LoadSong(Box::new(song))).unwrap();
+        cmd_tx.send(AudioCommand::Play).unwrap();
+        let mut buf = vec![0.0f32; (secs * sr as f64) as usize * 2];
+        let mut off = 0;
+        while off < buf.len() {
+            let n = (buf.len() - off).min(1024);
+            kernel.render_block(&mut buf[off..off + n], 2);
+            off += n;
+        }
+        (buf, sr)
+    }
+
+    fn seg_db(buf: &[f32], sr: u32, t0: f64, t1: f64) -> f64 {
+        let a = ((t0 * sr as f64) as usize * 2).min(buf.len());
+        let b = ((t1 * sr as f64) as usize * 2).min(buf.len());
+        let sum: f64 = buf[a..b].iter().map(|&x| (x as f64) * (x as f64)).sum();
+        let r = (sum / (b - a).max(1) as f64).sqrt();
+        if r < 1e-9 { -180.0 } else { 20.0 * r.log10() }
+    }
+
+    /// Peak-to-peak of the 20 ms level envelope after removing a 0.5 s moving average.
+    fn held_p2p_db(buf: &[f32], sr: u32, t0: f64, t1: f64) -> f64 {
+        let hop = 0.01;
+        let mut e = Vec::new();
+        let mut t = t0;
+        while t + 0.02 <= t1 {
+            e.push(seg_db(buf, sr, t, t + 0.02));
+            t += hop;
+        }
+        let s = 25usize;
+        let mut lo = f64::INFINITY;
+        let mut hi = f64::NEG_INFINITY;
+        for i in 0..e.len() {
+            let a = i.saturating_sub(s);
+            let b = (i + s + 1).min(e.len());
+            let m = e[a..b].iter().sum::<f64>() / (b - a) as f64;
+            lo = lo.min(e[i] - m);
+            hi = hi.max(e[i] - m);
+        }
+        hi - lo
+    }
+
+    #[test]
+    fn quiet_channel_volume_does_not_silence_notes() {
+        // Girl with the Flaxen Hair drops the cello channel volume (CC 7) to 28.
+        // Scaling the note velocity by that level as well pushed it below
+        // rustysynth's audibility floor, so notes that began there were silent.
+        let smf = build_smf(
+            480,
+            &[
+                (0, vec![0xc0, 42]),
+                (0, vec![0xb0, 7, 28]),
+                (0, vec![0x90, 63, 92]),
+                (1920, vec![0x80, 63, 0]),
+            ],
+        );
+        let (buf, sr) = render_song(&smf, 1.8);
+        let db = seg_db(&buf, sr, 0.5, 1.5);
+        assert!(db > -70.0, "Cello note starting at CC7=28 should sound, got {db:.1} dB");
+        // ...but it must still be quieter than the same note at full volume.
+        let loud = build_smf(
+            480,
+            &[
+                (0, vec![0xc0, 42]),
+                (0, vec![0x90, 63, 92]),
+                (1920, vec![0x80, 63, 0]),
+            ],
+        );
+        let (lbuf, _) = render_song(&loud, 1.8);
+        let ldb = seg_db(&lbuf, sr, 0.5, 1.5);
+        assert!(ldb - db > 8.0 && ldb - db < 30.0, "CC7=28 should attenuate moderately: {ldb:.1} vs {db:.1} dB");
+    }
+
+    #[test]
+    fn held_cello_and_flute_notes_stay_even_after_the_attack() {
+        for (prog, pitch, name, max_p2p) in [
+            (42u8, 75u8, "cello D#5", 5.0f64),
+            (73, 61, "flute C#4", 5.0),
+            (73, 75, "flute D#5", 5.0),
+            // High-cello D#6 uses a pitch-shifted zone (5.22 dB vs 6.06 dB original)
+            (42, 87, "cello D#6", 5.5),
+        ] {
+            let smf = build_smf(
+                480,
+                &[
+                    (0, vec![0xc0, prog]),
+                    (0, vec![0x90, pitch, 100]),
+                    (10 * 480, vec![0x80, pitch, 0]),
+                ],
+            );
+            let (buf, sr) = render_song(&smf, 5.0);
+            let p2p = held_p2p_db(&buf, sr, 1.6, 4.8);
+            assert!(p2p < max_p2p, "Held {name} should stay even (< {max_p2p:.1} dB), level ripple {p2p:.2} dB peak-to-peak");
+        }
     }
 }

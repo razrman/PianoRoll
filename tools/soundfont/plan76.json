@@ -1,0 +1,9 @@
+{"first": 76, "zones": [
+ {"lo":76,"hi":78,"root":77,"semis":2},
+ {"lo":79,"hi":81,"root":80,"semis":5},
+ {"lo":82,"hi":84,"root":83,"semis":8},
+ {"lo":85,"hi":87,"root":86,"semis":11},
+ {"lo":88,"hi":90,"root":89,"semis":14},
+ {"lo":91,"hi":93,"root":92,"semis":17},
+ {"lo":94,"hi":96,"root":95,"semis":20},
+ {"lo":97,"hi":99,"root":98,"semis":23}]}

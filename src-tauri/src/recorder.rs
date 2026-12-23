@@ -169,9 +169,14 @@ impl RecorderManager {
                     .spawn(move || -> Vec<VideoFrame> {
                         let mut frames = Vec::new();
                         let mut count = 0usize;
-                        let target_interval = Duration::from_millis(50); // ~20 fps
+                        // 30 fps, matching the Electron 1.2.1 recorder (which outputs 30 fps).
+                        // Each native snapshot takes ~15 ms on an M-series Mac, so the
+                        // schedule is anchored to a fixed clock rather than sleeping a
+                        // fixed amount after each capture.
+                        let target_interval = Duration::from_nanos(33_333_333);
+                        let sched_t0 = std::time::Instant::now();
+                        let mut slot: u32 = 0;
                         while !v_stop.load(Ordering::Relaxed) {
-                            let loop_t0 = std::time::Instant::now();
                             if !v_paused.load(Ordering::Relaxed) && telemetry.running.load(Ordering::Relaxed) {
                                 let t = telemetry.recorded_sec();
                                 let fname = format!("f{count:06}.jpg");
@@ -188,9 +193,14 @@ impl RecorderManager {
                                     }
                                 }
                             }
-                            let spent = loop_t0.elapsed();
-                            if spent < target_interval {
-                                std::thread::sleep(target_interval - spent);
+                            slot += 1;
+                            let next = sched_t0 + target_interval * slot;
+                            let now = std::time::Instant::now();
+                            if next > now {
+                                std::thread::sleep(next - now);
+                            } else if now - next > target_interval * 4 {
+                                // Fell well behind (slow capture): resync the schedule.
+                                slot = ((now - sched_t0).as_nanos() / target_interval.as_nanos()) as u32;
                             }
                         }
                         frames
@@ -372,7 +382,7 @@ impl RecorderManager {
                 };
             }
             let vf = format!(
-                "scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:black,format=yuv420p"
+                "scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:black,fps=30,format=yuv420p"
             );
             vec![
                 "-hide_banner".into(),
